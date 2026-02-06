@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, AreaChart, Area } from 'recharts';
-import { TrendingUp, LogOut, User, Edit3, X, AlertCircle, ChevronLeft, ChevronRight, Menu, Wallet, PieChart as PieIcon, CreditCard } from 'lucide-react';
+import { TrendingUp, LogOut, User, Edit3, X, AlertCircle, ChevronLeft, ChevronRight, Menu, Wallet, PieChart as PieIcon, CreditCard, Zap, ChevronDown, Shield } from 'lucide-react';
 
 const Dashboard = ({ onLogout }) => {
   const navigate = useNavigate();
@@ -9,18 +9,31 @@ const Dashboard = ({ onLogout }) => {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false); 
-  
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState(null);
+
   const [editFormData, setEditFormData] = useState({ ...user });
 
   const [currentPage, setCurrentPage] = useState(1);
   const [currentPageBills, setCurrentPageBills] = useState(1);
   const itemsPerPage = 4;
 
+  const calculateAge = (birthday) => {
+    const ageDifMs = Date.now() - new Date(birthday).getTime();
+    const ageDate = new Date(ageDifMs);
+    return Math.abs(ageDate.getUTCFullYear() - 1970);
+  };
+
+  const handleDobChange = (e) => {
+    const dob = e.target.value;
+    const age = calculateAge(dob);
+    setEditFormData({ ...editFormData, dob, age });
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('currentUser');
-    if (onLogout) onLogout(); 
-    navigate('/'); 
+    if (onLogout) onLogout();
+    navigate('/');
   };
 
   const handleUpdateProfile = (e) => {
@@ -31,8 +44,13 @@ const Dashboard = ({ onLogout }) => {
     localStorage.setItem('currentUser', JSON.stringify(editFormData));
     setUser(editFormData);
     setShowEditModal(false);
-    setShowProfileMenu(false);
     alert("Profile updated successfully!");
+  };
+
+  // Helper to trigger edit modal and close dropdown
+  const triggerEditProfile = () => {
+    setShowProfileMenu(false);
+    setShowEditModal(true);
   };
 
   const COLORS = ['#2563eb', '#22c55e', '#16a34a', '#818cf8'];
@@ -67,22 +85,77 @@ const Dashboard = ({ onLogout }) => {
   const currentBills = billsData.slice((currentPageBills - 1) * itemsPerPage, currentPageBills * itemsPerPage);
   const totalPagesBills = Math.ceil(billsData.length / itemsPerPage);
 
-  const NavLinks = () => (
-    <>
-      <button className="flex items-center gap-2 text-slate-600 font-bold hover:text-indigo-600 transition-colors py-2 lg:py-0"><Wallet size={18}/> Overview</button>
-      <button className="flex items-center gap-2 text-slate-600 font-bold hover:text-indigo-600 transition-colors py-2 lg:py-0"><PieIcon size={18}/> Investments</button>
-      <button className="flex items-center gap-2 text-slate-600 font-bold hover:text-indigo-600 transition-colors py-2 lg:py-0"><CreditCard size={18}/> Bills</button>
-    </>
-  );
+  const getInitials = () => {
+    return `${user?.firstName?.charAt(0) || ''}${user?.lastName?.charAt(0) || ''}`.toUpperCase();
+  };
+
+  const NavLinks = ({ mobile = false }) => {
+    const linkClass = mobile
+      ? "w-full py-4 border-b border-white/10 font-bold text-white text-left text-lg flex justify-between items-center"
+      : "flex items-center gap-2 text-slate-600 font-bold hover:text-indigo-600 transition-colors py-2 cursor-pointer";
+
+    const subLinkClass = mobile
+      ? "block pl-10 py-3 text-indigo-100 font-semibold text-base border-b border-white/5 last:border-0"
+      : "block px-4 py-2 text-sm text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 font-bold transition-colors";
+
+    return (
+      <>
+        <button className={linkClass} onClick={() => { if (mobile) setIsMobileMenuOpen(false) }}>
+          <div className="flex items-center gap-2"><Wallet size={18} /> Overview</div>
+        </button>
+
+        <div className="relative group">
+          <button className={linkClass} onClick={() => mobile && setActiveDropdown(activeDropdown === 'inv' ? null : 'inv')}>
+            <div className="flex items-center gap-2"><PieIcon size={18} /> Investments</div>
+            {mobile ? <ChevronDown size={18} className={`transition-transform ${activeDropdown === 'inv' ? 'rotate-180' : ''}`} /> : <ChevronDown size={14} className="mt-1 opacity-50" />}
+          </button>
+          <div className={`${mobile && activeDropdown === 'inv' ? 'block' : 'hidden'} lg:group-hover:block ${!mobile ? 'absolute left-0 mt-2 w-48 bg-white shadow-xl rounded-2xl border border-slate-100 z-[110] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200' : 'bg-black/10 rounded-xl mb-2'}`}>
+            <button className={subLinkClass}>SIP</button>
+            <button className={subLinkClass}>Mutual Funds</button>
+            <button className={subLinkClass}>Stocks</button>
+          </div>
+        </div>
+
+        <div className="relative group">
+          <button className={linkClass} onClick={() => mobile && setActiveDropdown(activeDropdown === 'sav' ? null : 'sav')}>
+            <div className="flex items-center gap-2"><TrendingUp size={18} /> Savings</div>
+            {mobile ? <ChevronDown size={18} className={`transition-transform ${activeDropdown === 'sav' ? 'rotate-180' : ''}`} /> : <ChevronDown size={14} className="mt-1 opacity-50" />}
+          </button>
+          <div className={`${mobile && activeDropdown === 'sav' ? 'block' : 'hidden'} lg:group-hover:block ${!mobile ? 'absolute left-0 mt-2 w-48 bg-white shadow-xl rounded-2xl border border-slate-100 z-[110] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200' : 'bg-black/10 rounded-xl mb-2'}`}>
+            <button className={subLinkClass}>RD</button>
+            <button className={subLinkClass}>Emergency Fund</button>
+          </div>
+        </div>
+      </>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-[#f8fafc]">
-      <nav className="bg-white border-b border-slate-200 px-4 md:px-8 lg:px-12 py-4 md:py-5 sticky top-0 z-40">
+      {/* Updated Navbar to match Landing Page style */}
+      <nav className="bg-white border-b border-slate-200 px-4 md:px-8 lg:px-12 py-4 md:py-5 sticky top-0 z-[100]">
         <div className="flex justify-between items-center max-w-[1600px] mx-auto">
           <div className="flex items-center gap-6 lg:gap-10">
-            <h1 className="text-lg md:text-2xl font-black tracking-tight cursor-pointer" onClick={() => navigate('/dashboard')}>
-              FINANCE TRACKER
-            </h1>
+            <div
+              className="flex items-center gap-2 cursor-pointer group"
+              onClick={() => navigate('/dashboard')}
+            >
+              <div
+                className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200
+               transition-transform duration-500 ease-in-out group-hover:rotate-12"
+              >
+                <Zap size={22} className="text-white fill-current" />
+              </div>
+
+              <h1 className="text-xl md:text-2xl font-black tracking-tight">
+                <span className="text-black transition-colors duration-300 group-hover:text-indigo-600">
+                  FINANCE
+                </span>{' '}
+                <span className="text-black transition-colors duration-300 group-hover:text-indigo-600">
+                  TRACKER
+                </span>
+              </h1>
+            </div>
             <div className="hidden lg:flex items-center gap-8">
               <NavLinks />
             </div>
@@ -90,21 +163,29 @@ const Dashboard = ({ onLogout }) => {
 
           <div className="flex items-center gap-2 md:gap-4">
             <div className="relative hidden md:block">
-              <button onClick={() => setShowProfileMenu(!showProfileMenu)} className="flex items-center gap-3 font-bold text-slate-700 hover:bg-slate-50 p-2 rounded-xl cursor-pointer">
-                <div className="w-8 h-8 md:w-10 md:h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm">
-                  {user?.fullName?.charAt(0).toUpperCase()}
+              <button onClick={() => setShowProfileMenu(!showProfileMenu)} className="flex items-center gap-3 font-bold text-slate-700 hover:bg-slate-50 p-2 rounded-xl cursor-pointer transition-all">
+                <div className="w-8 h-8 md:w-10 md:h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-black">
+                  {getInitials()}
                 </div>
-                <span className="hidden lg:inline">{user?.fullName}</span>
+                <span className="hidden lg:inline">{user?.firstName} {user?.lastName}</span>
+                <ChevronDown size={16} className={`transition-transform ${showProfileMenu ? 'rotate-180' : ''}`} />
               </button>
-              
+
               {showProfileMenu && (
-                <div className="absolute right-0 mt-3 w-72 md:w-80 bg-white rounded-[1.5rem] md:rounded-[2rem] shadow-2xl border border-slate-100 p-4 md:p-6 z-50">
-                    <div className="flex flex-col items-center border-b border-slate-50 pb-4 mb-4">
-                      <h4 className="font-bold text-slate-900">{user?.fullName}</h4>
-                      <p className="text-xs text-slate-400">{user?.email}</p>
+                <div className="absolute right-0 mt-3 w-72 bg-white rounded-[1.5rem] shadow-2xl border border-slate-100 p-4 z-[120] animate-in fade-in zoom-in-95 duration-200">
+                  <div className="flex flex-col items-center border-b border-slate-50 pb-4 mb-4">
+                    <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mb-2 font-black text-lg">
+                      {getInitials()}
                     </div>
-                    <button onClick={() => setShowEditModal(true)} className="w-full flex items-center justify-center gap-2 py-3 mb-2 bg-slate-50 text-slate-700 rounded-xl font-bold hover:bg-slate-100 transition-all"><Edit3 size={16}/> Edit Profile</button>
-                    <button onClick={() => setShowLogoutModal(true)} className="w-full flex items-center justify-center gap-2 py-3 bg-red-50 text-red-600 rounded-xl font-bold hover:bg-red-100 transition-all"><LogOut size={16}/> Logout</button>
+                    <h4 className="font-bold text-slate-900">{user?.firstName} {user?.lastName}</h4>
+                    <p className="text-xs text-slate-400 font-medium">{user?.email}</p>
+                  </div>
+                  <button onClick={triggerEditProfile} className="w-full flex items-center gap-3 px-4 py-3 mb-2 text-slate-700 rounded-xl font-bold hover:bg-indigo-50 hover:text-indigo-600 transition-all">
+                    <Edit3 size={18} /> Edit Profile
+                  </button>
+                  <button onClick={() => { setShowProfileMenu(false); setShowLogoutModal(true); }} className="w-full flex items-center gap-3 px-4 py-3 text-red-600 rounded-xl font-bold hover:bg-red-50 transition-all">
+                    <LogOut size={18} /> Logout
+                  </button>
                 </div>
               )}
             </div>
@@ -115,18 +196,13 @@ const Dashboard = ({ onLogout }) => {
           </div>
         </div>
 
-        {/* Mobile Menu Dropdown */}
         {isMobileMenuOpen && (
-          <div className="lg:hidden absolute top-full left-0 w-full bg-white border-b border-slate-200 p-6 flex flex-col gap-2 shadow-xl animate-in slide-in-from-top duration-200">
-             <NavLinks />
-             <div className="border-t border-slate-100 pt-4 mt-2">
-                <div className="flex items-center gap-3 mb-4 md:hidden">
-                  <div className="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold">{user?.fullName?.charAt(0).toUpperCase()}</div>
-                  <div><p className="font-bold text-slate-900">{user?.fullName}</p><p className="text-xs text-slate-400">{user?.email}</p></div>
-                </div>
-                <button onClick={() => {setShowEditModal(true); setIsMobileMenuOpen(false)}} className="w-full text-left font-bold text-slate-600 py-2 hover:text-indigo-600">Edit Profile</button>
-                <button onClick={() => {setShowLogoutModal(true); setIsMobileMenuOpen(false)}} className="w-full text-left font-bold text-red-600 py-2 hover:bg-red-50">Logout</button>
-             </div>
+          <div className="fixed inset-0 top-[72px] bg-indigo-600/95 backdrop-blur-xl z-[100] p-6 flex flex-col md:hidden animate-in fade-in slide-in-from-top-4 duration-300">
+            <NavLinks mobile={true} />
+            <div className="border-t border-white/10 pt-6 mt-4">
+              <button onClick={triggerEditProfile} className="w-full text-left font-bold text-white py-3 flex items-center gap-3"><User size={20} /> Edit Profile</button>
+              <button onClick={() => { setShowLogoutModal(true); setIsMobileMenuOpen(false) }} className="w-full text-left font-bold text-red-200 py-3 flex items-center gap-3"><LogOut size={20} /> Logout</button>
+            </div>
           </div>
         )}
       </nav>
@@ -144,20 +220,19 @@ const Dashboard = ({ onLogout }) => {
                 </div>
               </div>
               <p className="text-slate-500 font-medium text-sm md:text-lg leading-relaxed max-w-2xl">
-                System Status: <span className="text-emerald-600 font-bold">Active</span> 
-                <span className="mx-2 md:mx-3 text-slate-300">|</span> 
+                System Status: <span className="text-emerald-600 font-bold">Active</span>
+                <span className="mx-2 md:mx-3 text-slate-300">|</span>
                 Market Analysis: <span className="text-slate-900 font-semibold">Live Data Feed</span>
               </p>
             </div>
 
-            {/* Transaction Table */}
             <section className="bg-white rounded-[1.5rem] md:rounded-[2.5rem] border border-slate-100 shadow-sm p-5 md:p-10">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 md:mb-8">
                 <h3 className="text-xl md:text-2xl font-bold">Transaction History</h3>
                 <div className="flex items-center gap-2">
-                   <button disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)} className="p-1 md:p-2 rounded-lg hover:bg-slate-100 disabled:opacity-30"><ChevronLeft size={20} /></button>
-                   <span className="text-xs md:text-sm font-bold text-slate-600">Page {currentPage} of {totalPages}</span>
-                   <button disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)} className="p-1 md:p-2 rounded-lg hover:bg-slate-100 disabled:opacity-30"><ChevronRight size={20} /></button>
+                  <button disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)} className="p-1 md:p-2 rounded-lg hover:bg-slate-100 disabled:opacity-30"><ChevronLeft size={20} /></button>
+                  <span className="text-xs md:text-sm font-bold text-slate-600">Page {currentPage} of {totalPages}</span>
+                  <button disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)} className="p-1 md:p-2 rounded-lg hover:bg-slate-100 disabled:opacity-30"><ChevronRight size={20} /></button>
                 </div>
               </div>
               <div className="overflow-x-auto -mx-5 md:mx-0">
@@ -186,14 +261,13 @@ const Dashboard = ({ onLogout }) => {
               </div>
             </section>
 
-            {/* Obligations Table */}
             <section className="bg-white rounded-[1.5rem] md:rounded-[2.5rem] border border-slate-100 shadow-sm p-5 md:p-10">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 md:mb-8">
                 <h3 className="text-xl md:text-2xl font-bold">Upcoming Obligations</h3>
                 <div className="flex items-center gap-2">
-                   <button disabled={currentPageBills === 1} onClick={() => setCurrentPageBills(p => p - 1)} className="p-1 md:p-2 rounded-lg hover:bg-slate-100 disabled:opacity-30"><ChevronLeft size={20} /></button>
-                   <span className="text-xs md:text-sm font-bold text-slate-600">Page {currentPageBills} of {totalPagesBills}</span>
-                   <button disabled={currentPageBills === totalPagesBills} onClick={() => setCurrentPageBills(p => p + 1)} className="p-1 md:p-2 rounded-lg hover:bg-slate-100 disabled:opacity-30"><ChevronRight size={20} /></button>
+                  <button disabled={currentPageBills === 1} onClick={() => setCurrentPageBills(p => p - 1)} className="p-1 md:p-2 rounded-lg hover:bg-slate-100 disabled:opacity-30"><ChevronLeft size={20} /></button>
+                  <span className="text-xs md:text-sm font-bold text-slate-600">Page {currentPageBills} of {totalPagesBills}</span>
+                  <button disabled={currentPageBills === totalPagesBills} onClick={() => setCurrentPageBills(p => p + 1)} className="p-1 md:p-2 rounded-lg hover:bg-slate-100 disabled:opacity-30"><ChevronRight size={20} /></button>
                 </div>
               </div>
               <div className="overflow-x-auto -mx-5 md:mx-0">
@@ -221,38 +295,27 @@ const Dashboard = ({ onLogout }) => {
             </section>
           </div>
 
-          {/* Charts Section */}
           <div className="col-span-12 lg:col-span-4 space-y-6 md:space-y-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6">
-              <section className="bg-white rounded-[1.5rem] md:rounded-[2.5rem] border border-slate-100 p-6 md:p-8 shadow-sm">
-                <h3 className="font-bold mb-6 text-slate-400 uppercase text-[10px] md:text-xs tracking-widest">Asset Allocation</h3>
-                <div className="w-full h-40 md:h-48">
-                  <ResponsiveContainer><PieChart><Pie data={portfolioData} dataKey="value" innerRadius={40} outerRadius={60} stroke="none" paddingAngle={5}>{portfolioData.map((_, i) => <Cell key={i} fill={COLORS[i]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer>
-                </div>
-              </section>
-
-              <section className="bg-white rounded-[1.5rem] md:rounded-[2.5rem] border border-slate-100 p-6 md:p-8 shadow-sm">
-                <h3 className="font-bold mb-6 text-slate-400 uppercase text-[10px] md:text-xs tracking-widest">Weekly Activity</h3>
-                <div className="w-full h-40 md:h-48">
-                  <ResponsiveContainer><BarChart data={barData}><Bar dataKey="value" fill="#818cf8" radius={[4, 4, 0, 0]} /><Tooltip cursor={{fill: 'transparent'}} /></BarChart></ResponsiveContainer>
-                </div>
-              </section>
-
-              <section className="bg-white rounded-[1.5rem] md:rounded-[2.5rem] border border-slate-100 p-6 md:p-8 shadow-sm sm:col-span-2 lg:col-span-1">
-                <h3 className="font-bold mb-6 text-slate-400 uppercase text-[10px] md:text-xs tracking-widest">Growth Forecast</h3>
-                <div className="w-full h-40 md:h-48">
-                  <ResponsiveContainer><AreaChart data={areaData}><defs><linearGradient id="colorUv" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#22c55e" stopOpacity={0.3}/><stop offset="95%" stopColor="#22c55e" stopOpacity={0}/></linearGradient></defs><Area type="monotone" dataKey="uv" stroke="#22c55e" fillOpacity={1} fill="url(#colorUv)" /><Tooltip /></AreaChart></ResponsiveContainer>
-                </div>
-              </section>
-            </div>
+            <section className="bg-white rounded-[1.5rem] md:rounded-[2.5rem] border border-slate-100 p-6 md:p-8 shadow-sm">
+              <h3 className="font-bold mb-6 text-slate-400 uppercase text-[10px] md:text-xs tracking-widest">Asset Allocation</h3>
+              <div className="w-full h-40 md:h-48">
+                <ResponsiveContainer><PieChart><Pie data={portfolioData} dataKey="value" innerRadius={40} outerRadius={60} stroke="none" paddingAngle={5}>{portfolioData.map((_, i) => <Cell key={i} fill={COLORS[i]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer>
+              </div>
+            </section>
+            <section className="bg-white rounded-[1.5rem] md:rounded-[2.5rem] border border-slate-100 p-6 md:p-8 shadow-sm">
+              <h3 className="font-bold mb-6 text-slate-400 uppercase text-[10px] md:text-xs tracking-widest">Weekly Activity</h3>
+              <div className="w-full h-40 md:h-48">
+                <ResponsiveContainer><BarChart data={barData}><Bar dataKey="value" fill="#818cf8" radius={[4, 4, 0, 0]} /><Tooltip cursor={{ fill: 'transparent' }} /></BarChart></ResponsiveContainer>
+              </div>
+            </section>
           </div>
         </div>
       </main>
 
       {/* Logout Modal */}
       {showLogoutModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-sm md:max-w-md rounded-[1.5rem] md:rounded-[2rem] shadow-2xl p-6 md:p-8 text-center">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-sm md:max-w-md rounded-[1.5rem] md:rounded-[2rem] shadow-2xl p-6 md:p-8 text-center animate-in zoom-in duration-200">
             <div className="w-12 h-12 md:w-16 md:h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4"><AlertCircle size={28} /></div>
             <h2 className="text-xl md:text-2xl font-black text-slate-900 mb-2">Confirm Logout</h2>
             <p className="text-slate-500 mb-6 md:mb-8 text-sm md:text-base font-medium">Are you sure you want to logout?</p>
@@ -264,10 +327,10 @@ const Dashboard = ({ onLogout }) => {
         </div>
       )}
 
-      {/* Edit Profile Modal */}
+      {/* Edit Modal - Exactly as old version but fixed to close profile menu */}
       {showEditModal && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-2xl rounded-[1.5rem] md:rounded-[2.5rem] shadow-2xl p-6 md:p-10 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-2xl rounded-[1.5rem] md:rounded-[2.5rem] shadow-2xl p-6 md:p-10 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-4 duration-300">
             <div className="flex justify-between items-center mb-6 md:mb-8">
               <h2 className="text-2xl md:text-3xl font-black text-slate-900">Edit Profile</h2>
               <button onClick={() => setShowEditModal(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors"><X size={24} /></button>
@@ -275,35 +338,63 @@ const Dashboard = ({ onLogout }) => {
             <form onSubmit={handleUpdateProfile} className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
               <div className="md:col-span-2">
                 <label className="text-[10px] md:text-xs font-bold text-slate-400 uppercase ml-1">Full Name</label>
-                <input type="text" value={editFormData.fullName} onChange={(e) => setEditFormData({...editFormData, fullName: e.target.value})} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500" required />
+                <input type="text" value={`${editFormData.firstName} ${editFormData.lastName}`} disabled className="w-full p-3 md:p-3.5 bg-slate-100 border border-slate-200 rounded-xl md:rounded-2xl outline-none cursor-not-allowed text-slate-500" />
               </div>
+
+              <div>
+                <label className="text-[10px] md:text-xs font-bold text-slate-400 uppercase ml-1">First Name</label>
+                <input type="text" value={editFormData.firstName} onChange={(e) => setEditFormData({ ...editFormData, firstName: e.target.value })} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500" required />
+              </div>
+              <div>
+                <label className="text-[10px] md:text-xs font-bold text-slate-400 uppercase ml-1">Last Name</label>
+                <input type="text" value={editFormData.lastName} onChange={(e) => setEditFormData({ ...editFormData, lastName: e.target.value })} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500" required />
+              </div>
+
+              <div>
+                <label className="text-[10px] md:text-xs font-bold text-slate-400 uppercase ml-1">Date of Birth</label>
+                <input type="date" value={editFormData.dob} onChange={handleDobChange} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500" required />
+              </div>
+
               <div>
                 <label className="text-[10px] md:text-xs font-bold text-slate-400 uppercase ml-1">Age</label>
-                <input type="text" value={editFormData.age} onChange={(e) => setEditFormData({...editFormData, age: e.target.value})} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none" required />
+                <input type="text" value={editFormData.age} readOnly className="w-full p-3 md:p-3.5 bg-slate-100 border border-slate-200 rounded-xl md:rounded-2xl outline-none cursor-not-allowed text-slate-500" />
               </div>
+
               <div>
                 <label className="text-[10px] md:text-xs font-bold text-slate-400 uppercase ml-1">Gender</label>
-                <select value={editFormData.gender} onChange={(e) => setEditFormData({...editFormData, gender: e.target.value})} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none">
+                <select value={editFormData.gender} onChange={(e) => setEditFormData({ ...editFormData, gender: e.target.value })} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none">
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
                   <option value="Other">Other</option>
                 </select>
               </div>
+
+              <div>
+                <label className="text-[10px] md:text-xs font-bold text-slate-400 uppercase ml-1">Country</label>
+                <input type="text" value={editFormData.country} onChange={(e) => setEditFormData({ ...editFormData, country: e.target.value })} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. USA" required />
+              </div>
+
               <div>
                 <label className="text-[10px] md:text-xs font-bold text-slate-400 uppercase ml-1">City</label>
-                <input type="text" value={editFormData.city} onChange={(e) => setEditFormData({...editFormData, city: e.target.value})} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none" required />
+                <input type="text" value={editFormData.city} onChange={(e) => setEditFormData({ ...editFormData, city: e.target.value })} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none" required />
               </div>
               <div>
                 <label className="text-[10px] md:text-xs font-bold text-slate-400 uppercase ml-1">State</label>
-                <input type="text" value={editFormData.state} onChange={(e) => setEditFormData({...editFormData, state: e.target.value})} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none" required />
+                <input type="text" value={editFormData.state} onChange={(e) => setEditFormData({ ...editFormData, state: e.target.value })} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none" required />
               </div>
+
+              <div className="md:col-span-2">
+                <label className="text-[10px] md:text-xs font-bold text-slate-400 uppercase ml-1">Pincode</label>
+                <input type="text" value={editFormData.pincode} onChange={(e) => setEditFormData({ ...editFormData, pincode: e.target.value })} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500" required />
+              </div>
+
               <div className="md:col-span-2">
                 <label className="text-[10px] md:text-xs font-bold text-slate-400 uppercase ml-1">Email</label>
                 <input type="email" value={editFormData.email} className="w-full p-3 md:p-3.5 bg-slate-100 border border-slate-200 rounded-xl md:rounded-2xl cursor-not-allowed" readOnly />
               </div>
               <div className="md:col-span-2">
                 <label className="text-[10px] md:text-xs font-bold text-slate-400 uppercase ml-1">Password</label>
-                <input type="password" value={editFormData.password} onChange={(e) => setEditFormData({...editFormData, password: e.target.value})} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500" required />
+                <input type="password" value={editFormData.password} onChange={(e) => setEditFormData({ ...editFormData, password: e.target.value })} className="w-full p-3 md:p-3.5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500" required />
               </div>
               <button type="submit" className="md:col-span-2 w-full bg-indigo-600 text-white font-bold py-3 md:py-4 rounded-xl md:rounded-2xl mt-4 hover:bg-indigo-700 shadow-lg active:scale-[0.98] transition-all">Save All Changes</button>
             </form>
